@@ -49,7 +49,7 @@ button.on{background:var(--ac2);border-color:var(--ac);color:var(--ac)}
   <input type="text" id="q" placeholder="제목, 태그, 메모 검색">
   <button class="p" id="addFile">＋ 파일 올리기</button>
   <button class="p" id="addVid">＋ 유튜브 추가</button>
-  <button id="cfg">⚙ 설정</button>
+  <button id="cfg">⚙ 편집자 설정</button>
 </div>
 <div class="tabs">
   <button data-t="all" class="on">전체</button>
@@ -95,7 +95,7 @@ button.on{background:var(--ac2);border-color:var(--ac);color:var(--ac)}
 (()=>{
 const $=i=>document.getElementById(i);
 const ls={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
-let S={t:ls.get('gh_t'),r:ls.get('gh_r')},items=[],sha=null,tab='all',cf=null,ed=null,ready=false;
+let S={t:ls.get('gh_t'),r:ls.get('gh_r')||'jedidiah0729-lab/class-data'},items=[],sha=null,tab='all',cf=null,ed=null,ready=false,loaded=false;
 const say=t=>{$('msg').textContent=t||''};
 const esc=s=>String(s==null?'':s);
 const tagsOf=s=>esc(s).split(',').map(x=>x.trim()).filter(Boolean);
@@ -108,6 +108,7 @@ const api=(p,o={})=>fetch('https://api.github.com/repos/'+S.r+'/contents/'+p,{..
 const panel=id=>['ps','pf','pv'].forEach(p=>$(p).classList.toggle('show',p===id&&!$(p).classList.contains('show')));
 
 async function load(){
+  if(!S.t){const p=await fetch('https://raw.githubusercontent.com/'+S.r+'/main/data/items.json?t='+Date.now());if(p.status===404){items=[];return}if(!p.ok)throw new Error(p.status);items=await p.json();return}
   const r=await api('data/items.json?t='+Date.now());
   if(r.status===404){items=[];sha=null;return}
   if(!r.ok)throw new Error(r.status);
@@ -126,9 +127,10 @@ async function mutate(fn,msg){
 }
 
 function render(){
+  $('addFile').style.display=$('addVid').style.display=S.t?'':'none';
   const q=$('q').value.trim().toLowerCase(),box=$('list');box.textContent='';
   const rows=items.filter(it=>(tab==='all'||it.type===tab)&&(!q||(esc(it.title)+' '+esc(it.tags)+' '+esc(it.memo)).toLowerCase().includes(q))).sort((a,b)=>b.created-a.created);
-  if(!rows.length){const e=document.createElement('div');e.className='empty';e.textContent=ready?'보관한 자료가 없어요. 위의 버튼으로 추가해 보세요.':'⚙ 설정에서 저장소와 토큰을 입력하면 자료가 보여요.';box.appendChild(e);return}
+  if(!rows.length){const e=document.createElement('div');e.className='empty';e.textContent=loaded?(ready?'보관한 자료가 없어요. 위의 버튼으로 추가해 보세요.':'아직 올라온 자료가 없어요.'):'불러오는 중…';box.appendChild(e);return}
   rows.forEach(it=>box.appendChild(ed===it.id?editCard(it):card(it)));
 }
 function mk(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
@@ -144,12 +146,13 @@ function card(it){
   if(it.type==='file')b.appendChild(mk('div','meta',size(it.size||0)));
   const tg=mk('div','tags');tagsOf(it.tags).forEach(x=>{const s=mk('span','tag','#'+x);s.onclick=()=>{$('q').value=x;render()};tg.appendChild(s)});b.appendChild(tg);
   const ta=mk('textarea');ta.placeholder='메모';ta.value=esc(it.memo);
+  if(!S.t){ta.readOnly=true;if(!ta.value)ta.style.display='none'}
   ta.onchange=()=>mutate(()=>{const t=items.find(x=>x.id===it.id);if(t)t.memo=ta.value},'memo');
   b.appendChild(ta);
   const a=mk('div','acts');
   if(it.type==='file'){const g=mk('button',null,'⬇ 다운로드');g.onclick=()=>download(it);a.appendChild(g)}
   else{const g=mk('a',null,'유튜브 열기');g.href='https://www.youtube.com/watch?v='+it.vid;g.target='_blank';g.rel='noopener';a.appendChild(g)}
-  const e=mk('button',null,'수정');e.onclick=()=>{ed=it.id;cf=null;render()};a.appendChild(e);
+  const e=mk('button',null,'수정');e.onclick=()=>{ed=it.id;cf=null;render()};if(S.t)a.appendChild(e);
   const d=mk('button',cf===it.id?'c':null,cf===it.id?'정말 삭제':'삭제');
   d.onclick=async()=>{
     if(cf!==it.id){cf=it.id;render();return}
@@ -157,7 +160,7 @@ function card(it){
     if(it.type==='file'&&it.path){try{const m=await api(it.path);if(m.ok){const j=await m.json();await api(it.path,{method:'DELETE',body:JSON.stringify({message:'delete file',sha:j.sha})})}}catch(x){}}
     mutate(()=>{items=items.filter(x=>x.id!==it.id)},'delete');
   };
-  a.appendChild(d);b.appendChild(a);c.appendChild(b);return c;
+  if(S.t)a.appendChild(d);b.appendChild(a);c.appendChild(b);return c;
 }
 function editCard(it){
   const c=mk('div','card'),b=mk('div','body');
@@ -175,7 +178,7 @@ function editCard(it){
 async function download(it){
   say('파일을 준비하는 중…');
   try{
-    const r=await api(it.path,{headers:{Accept:'application/vnd.github.raw+json'}});
+    const r=S.t?await api(it.path,{headers:{Accept:'application/vnd.github.raw+json'}}):await fetch('https://raw.githubusercontent.com/'+S.r+'/main/'+it.path);
     if(!r.ok)throw new Error(r.status);
     const bl=await r.blob(),a=document.createElement('a');
     a.href=URL.createObjectURL(bl);a.download=it.title;document.body.appendChild(a);a.click();a.remove();
@@ -195,7 +198,7 @@ $('ssave').onclick=()=>{
   if(!/^[\w.-]+\/[\w.-]+$/.test(r)||!t)return say('저장소(아이디/이름)와 토큰을 모두 입력해 주세요.');
   S={r,t};ls.set('gh_r',r);ls.set('gh_t',t);panel();init();
 };
-$('slogout').onclick=()=>{ls.del('gh_t');S.t='';items=[];ready=false;panel();say('이 기기에서 로그아웃했어요.');render()};
+$('slogout').onclick=()=>{ls.del('gh_t');S.t='';items=[];ready=false;panel();init().then(()=>say('이 기기에서 로그아웃했어요.'))};
 
 $('fgo').onclick=async()=>{
   const fs=[...$('fin').files];if(!fs.length)return say('파일을 선택해 주세요.');
@@ -228,9 +231,8 @@ $('vgo').onclick=async()=>{
 };
 
 async function init(){
-  if(!S.t||!S.r){ready=false;render();panel('ps');return}
   say('불러오는 중…');
-  try{await load();ready=true;say('')}catch(e){ready=false;say('불러오지 못했어요. 저장소 이름과 토큰을 확인해 주세요. ('+e.message+')')}
+  try{await load();ready=!!S.t;loaded=true;say('')}catch(e){ready=false;say(S.t?'불러오지 못했어요. 저장소 이름과 토큰을 확인해 주세요. ('+e.message+')':'불러오지 못했어요. 자료 저장소가 공개 상태인지 확인해 주세요. ('+e.message+')')}
   render();
 }
 init();
