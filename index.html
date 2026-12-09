@@ -27,6 +27,8 @@ button.on{background:var(--ac2);border-color:var(--ac);color:var(--ac)}
 .th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .th span{position:relative;text-shadow:0 1px 6px rgba(0,0,0,.6)}
 .ft{display:flex;align-items:center;justify-content:center;aspect-ratio:16/9;font-weight:700;font-size:26px;color:#fff}
+.nt{background:#e9c46a;color:#4a3a00;padding:6px 10px;font-size:12px;font-weight:700}
+#mtext{min-height:140px}
 .pdf{background:#c0392b}.ppt{background:#d2691e}.etc{background:#5a6a78}
 .body{padding:10px;display:flex;flex-direction:column;gap:6px;flex:1}
 .ti{font-weight:600;word-break:break-all}
@@ -49,12 +51,14 @@ button.on{background:var(--ac2);border-color:var(--ac);color:var(--ac)}
   <input type="text" id="q" placeholder="제목, 태그, 메모 검색">
   <button class="p" id="addFile">＋ 파일 올리기</button>
   <button class="p" id="addVid">＋ 유튜브 추가</button>
+  <button class="p" id="addMemo">＋ 메모 쓰기</button>
   <button id="cfg">⚙ 편집자 설정</button>
 </div>
 <div class="tabs">
   <button data-t="all" class="on">전체</button>
   <button data-t="file">PPT·PDF</button>
   <button data-t="video">유튜브</button>
+  <button data-t="memo">메모</button>
 </div>
 <div id="msg"></div>
 
@@ -88,6 +92,15 @@ button.on{background:var(--ac2);border-color:var(--ac);color:var(--ac)}
   <button class="p" id="vgo">저장</button> <button data-close>닫기</button>
 </div>
 
+<div class="panel" id="pm">
+  <div class="row">
+    <textarea id="mtext" placeholder="떠오른 아이디어를 바로 적어 보세요"></textarea>
+    <input type="text" id="mtitle" placeholder="제목 (선택)">
+    <input type="text" id="mtags" placeholder="태그 (쉼표로 구분, 예: 3학년, 과학)">
+  </div>
+  <button class="p" id="mgo">저장</button> <button data-close>닫기</button>
+</div>
+
 <div class="grid" id="list"></div>
 </main>
 
@@ -105,7 +118,7 @@ const size=b=>b>1048576?(b/1048576).toFixed(1)+'MB':Math.max(1,Math.round(b/1024
 const enc=s=>{let x='';new TextEncoder().encode(s).forEach(c=>x+=String.fromCharCode(c));return btoa(x)};
 const fileB64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(f)});
 const api=(p,o={})=>fetch('https://api.github.com/repos/'+S.r+'/contents/'+p,{...o,headers:{Authorization:'Bearer '+S.t,Accept:'application/vnd.github+json',...(o.headers||{})}});
-const panel=id=>['ps','pf','pv'].forEach(p=>$(p).classList.toggle('show',p===id&&!$(p).classList.contains('show')));
+const panel=id=>['ps','pf','pv','pm'].forEach(p=>$(p).classList.toggle('show',p===id&&!$(p).classList.contains('show')));
 
 async function load(){
   if(!S.t){const p=await fetch('https://raw.githubusercontent.com/'+S.r+'/main/data/items.json?t='+Date.now());if(p.status===404){items=[];return}if(!p.ok)throw new Error(p.status);items=await p.json();return}
@@ -127,7 +140,7 @@ async function mutate(fn,msg){
 }
 
 function render(){
-  $('addFile').style.display=$('addVid').style.display=S.t?'':'none';
+  $('addFile').style.display=$('addVid').style.display=$('addMemo').style.display=S.t?'':'none';
   const q=$('q').value.trim().toLowerCase(),box=$('list');box.textContent='';
   const rows=items.filter(it=>(tab==='all'||it.type===tab)&&(!q||(esc(it.title)+' '+esc(it.tags)+' '+esc(it.memo)).toLowerCase().includes(q))).sort((a,b)=>b.created-a.created);
   if(!rows.length){const e=document.createElement('div');e.className='empty';e.textContent=loaded?(ready?'보관한 자료가 없어요. 위의 버튼으로 추가해 보세요.':'아직 올라온 자료가 없어요.'):'불러오는 중…';box.appendChild(e);return}
@@ -140,18 +153,20 @@ function card(it){
   if(it.type==='video'){
     top=mk('a','th');top.href='https://www.youtube.com/watch?v='+it.vid;top.target='_blank';top.rel='noopener';
     const im=mk('img');im.alt='';im.src='https://img.youtube.com/vi/'+it.vid+'/mqdefault.jpg';im.onerror=()=>im.remove();top.appendChild(im);top.appendChild(mk('span',null,'▶'));
-  }else{const k=kind(it.title);top=mk('div','ft '+k,k==='etc'?(it.title.split('.').pop()||'FILE').toUpperCase():k.toUpperCase())}
+  }else if(it.type==='memo'){top=mk('div','nt','📝 메모')}else{const k=kind(it.title);top=mk('div','ft '+k,k==='etc'?(it.title.split('.').pop()||'FILE').toUpperCase():k.toUpperCase())}
   c.appendChild(top);
-  const b=mk('div','body');b.appendChild(mk('div','ti',it.title));
+  const b=mk('div','body');b.appendChild(mk('div','ti',it.title||(it.type==='memo'?'':'제목 없음')));
   if(it.type==='file')b.appendChild(mk('div','meta',size(it.size||0)));
+  if(it.type==='memo')b.appendChild(mk('div','meta',new Date(it.created).toLocaleDateString('ko-KR')));
   const tg=mk('div','tags');tagsOf(it.tags).forEach(x=>{const s=mk('span','tag','#'+x);s.onclick=()=>{$('q').value=x;render()};tg.appendChild(s)});b.appendChild(tg);
   const ta=mk('textarea');ta.placeholder='메모';ta.value=esc(it.memo);
   if(!S.t){ta.readOnly=true;if(!ta.value)ta.style.display='none'}
+  if(it.type==='memo')ta.style.minHeight='120px';
   ta.onchange=()=>mutate(()=>{const t=items.find(x=>x.id===it.id);if(t)t.memo=ta.value},'memo');
   b.appendChild(ta);
   const a=mk('div','acts');
   if(it.type==='file'){const g=mk('button',null,'⬇ 다운로드');g.onclick=()=>download(it);a.appendChild(g)}
-  else{const g=mk('a',null,'유튜브 열기');g.href='https://www.youtube.com/watch?v='+it.vid;g.target='_blank';g.rel='noopener';a.appendChild(g)}
+  else if(it.type==='video'){const g=mk('a',null,'유튜브 열기');g.href='https://www.youtube.com/watch?v='+it.vid;g.target='_blank';g.rel='noopener';a.appendChild(g)}
   const e=mk('button',null,'수정');e.onclick=()=>{ed=it.id;cf=null;render()};if(S.t)a.appendChild(e);
   const d=mk('button',cf===it.id?'c':null,cf===it.id?'정말 삭제':'삭제');
   d.onclick=async()=>{
@@ -188,6 +203,7 @@ async function download(it){
 
 $('addFile').onclick=()=>panel('pf');
 $('addVid').onclick=()=>panel('pv');
+$('addMemo').onclick=()=>{panel('pm');setTimeout(()=>$('mtext').focus(),50)};
 $('cfg').onclick=()=>{$('srepo').value=S.r;$('stoken').value='';panel('ps')};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>panel());
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));render()});
@@ -218,6 +234,13 @@ $('fgo').onclick=async()=>{
   if(n){$('fin').value='';$('ftags').value='';$('fmemo').value='';panel();say(n+'개 파일을 올렸어요.')}
 };
 
+$('mgo').onclick=async()=>{
+  const m=$('mtext').value.trim();
+  if(!m)return say('메모 내용을 적어 주세요.');
+  if(!ready)return say('먼저 ⚙ 편집자 설정에서 연결해 주세요.');
+  const o={id:Date.now().toString(36),type:'memo',title:$('mtitle').value.trim(),tags:$('mtags').value,memo:m,created:Date.now()};
+  if(await mutate(()=>items.push(o),'add memo')){['mtitle','mtext','mtags'].forEach(i=>$(i).value='');panel()}
+};
 $('vurl').onblur=async()=>{
   const u=$('vurl').value.trim();if(!vidId(u)||$('vtitle').value)return;
   try{const r=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(u));if(r.ok&&!$('vtitle').value)$('vtitle').value=(await r.json()).title||''}catch(e){}
