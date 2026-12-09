@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>수업 자료 보관함</title>
+<meta name="claude:search" content="초등 전담교사가 이동 수업 때 USB 대신 쓰는 개인 수업 자료 보관함입니다. PPT와 PDF 파일을 올려 두고 어디서든 내려받고, 유튜브 영상 링크를 썸네일 카드로 모아 클릭하면 유튜브로 이동하며, 자료마다 태그와 메모를 남깁니다. 클라우드 드라이브와 북마크 앱을 합친 느낌의 간단한 화면입니다.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--tx:#222;--mu:#6b6b66;--bd:#e2e0d8;--ac:#2f6f5e;--ac2:#e8f2ee;--rd:#c0392b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1c1a;--card:#262826;--tx:#ecebe6;--mu:#a09f98;--bd:#3a3d39;--ac:#6fc2a8;--ac2:#243a33;--rd:#e57366}}
+:root[data-theme="dark"]{--bg:#1b1c1a;--card:#262826;--tx:#ecebe6;--mu:#a09f98;--bd:#3a3d39;--ac:#6fc2a8;--ac2:#243a33;--rd:#e57366}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:4px 0 12px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+input,textarea,select,button{font:inherit;color:var(--tx)}
+input[type=text],input[type=url],textarea{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;width:100%}
+.bar input{flex:1;min-width:160px}
+button{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 12px;cursor:pointer}
+button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+button.on{background:var(--ac2);border-color:var(--ac);color:var(--ac)}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.panel{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:14px;display:none}
+.panel.show{display:block}
+.panel .row{display:grid;gap:8px;margin-bottom:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.th{display:flex;align-items:center;justify-content:center;aspect-ratio:16/9;background:linear-gradient(135deg,#b3261e,#e8594f);color:#fff;font-size:38px;text-decoration:none;position:relative;overflow:hidden}
+.th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.th span{position:relative;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+.ft{display:flex;align-items:center;justify-content:center;aspect-ratio:16/9;font-weight:700;font-size:26px;color:#fff}
+.ft.pdf{background:#c0392b}.ft.ppt{background:#d2691e}.ft.etc{background:#5a6a78}
+.body{padding:10px;display:flex;flex-direction:column;gap:6px;flex:1}
+.ti{font-weight:600;word-break:break-all}
+.meta{color:var(--mu);font-size:12px}
+.tags{display:flex;gap:4px;flex-wrap:wrap}
+.tag{background:var(--ac2);color:var(--ac);border-radius:99px;padding:1px 8px;font-size:12px;cursor:pointer}
+.body textarea{min-height:56px;font-size:13px;resize:vertical}
+.acts{display:flex;gap:6px;margin-top:auto}
+.acts button{flex:1;font-size:13px;padding:6px}
+.acts a.lnk{flex:1;font-size:13px;padding:6px;text-align:center;background:var(--card);border:1px solid var(--bd);border-radius:8px;color:var(--tx);text-decoration:none}
+.del.c{background:var(--rd);color:#fff;border-color:var(--rd)}
+.empty{color:var(--mu);text-align:center;padding:40px 0}
+#msg{color:var(--mu);font-size:13px;margin:4px 0 10px;min-height:18px}
+</style>
+</head>
+<body>
+<main>
+<h1>📚 수업 자료 보관함</h1>
+<div class="bar">
+  <input type="text" id="q" placeholder="제목, 태그, 메모 검색">
+  <button class="p" id="addFile">＋ 파일 올리기</button>
+  <button class="p" id="addVid">＋ 유튜브 추가</button>
+</div>
+<div class="tabs">
+  <button data-t="all" class="on">전체</button>
+  <button data-t="file">PPT·PDF</button>
+  <button data-t="video">유튜브</button>
+</div>
+<div id="msg"></div>
+
+<div class="panel" id="pf">
+  <div class="row">
+    <input type="file" id="fin" accept=".ppt,.pptx,.pdf,.hwp,.hwpx,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg" multiple>
+    <input type="text" id="ftags" placeholder="태그 (쉼표로 구분, 예: 3학년, 과학, 식물)">
+    <textarea id="fmemo" placeholder="메모 (선택)"></textarea>
+  </div>
+  <button class="p" id="fgo">올리기</button> <button data-close>닫기</button>
+</div>
+
+<div class="panel" id="pv">
+  <div class="row">
+    <input type="url" id="vurl" placeholder="유튜브 주소 붙여넣기">
+    <input type="text" id="vtitle" placeholder="제목 (직접 입력)">
+    <input type="text" id="vtags" placeholder="태그 (쉼표로 구분)">
+    <textarea id="vmemo" placeholder="메모 (예: 3분 20초부터 보여주기)"></textarea>
+    <label class="meta">썸네일 이미지 (선택, 없으면 ▶ 카드로 표시): <input type="file" id="vth" accept="image/*"></label>
+    <a id="thl" class="meta" target="_blank" rel="noopener" style="display:none">① 이 영상의 썸네일 열어보기 → 이미지를 우클릭으로 복사한 뒤 이 화면에서 붙여넣기(Ctrl+V)</a>
+  </div>
+  <button class="p" id="vgo">저장</button> <button data-close>닫기</button>
+</div>
+
+<div class="grid" id="list"></div>
+</main>
+
+<script>
+(function(){
+var db=null,assets=null,dl=null,items=[],tab='all',confirmId=null,editId=null,pasted=null;
+var $=function(i){return document.getElementById(i)};
+function say(t){$('msg').textContent=t||''}
+function esc(s){return String(s==null?'':s)}
+function tagsOf(s){return esc(s).split(',').map(function(x){return x.trim()}).filter(Boolean)}
+function vidId(u){var m=String(u).match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([A-Za-z0-9_-]{11})/);return m?m[1]:null}
+function kind(n){var e=(n.split('.').pop()||'').toLowerCase();return e==='pdf'?'pdf':(e==='ppt'||e==='pptx')?'ppt':'etc'}
+function size(b){return b>1048576?(b/1048576).toFixed(1)+'MB':Math.max(1,Math.round(b/1024))+'KB'}
+function panel(id){['pf','pv'].forEach(function(p){$(p).classList.toggle('show',p===id&&!$(p).classList.contains('show'))})}
+
+$('addFile').onclick=function(){panel('pf')};
+$('addVid').onclick=function(){panel('pv')};
+document.querySelectorAll('[data-close]').forEach(function(b){b.onclick=function(){panel()}});
+document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){
+  tab=b.dataset.t;document.querySelectorAll('.tabs button').forEach(function(x){x.classList.toggle('on',x===b)});render()}});
+$('q').oninput=render;
+
+function render(){
+  var q=$('q').value.trim().toLowerCase(),box=$('list');box.textContent='';
+  var rows=items.filter(function(it){
+    if(tab!=='all'&&it.type!==tab)return false;
+    if(!q)return true;
+    return (esc(it.title)+' '+esc(it.tags)+' '+esc(it.memo)).toLowerCase().indexOf(q)>=0;
+  });
+  if(!rows.length){var e=document.createElement('div');e.className='empty';e.textContent=db?'아직 보관한 자료가 없어요. 위의 버튼으로 추가해 보세요.':'불러오는 중… (로그인이 필요합니다)';box.appendChild(e);return}
+  rows.forEach(function(it){box.appendChild(card(it))});
+}
+
+function card(it){
+  var c=document.createElement('div');c.className='card';
+  if(editId===it.id)return editCard(it,c);
+  var top;
+  if(it.type==='video'){
+    top=document.createElement('a');top.className='th';top.href='https://www.youtube.com/watch?v='+it.vid;top.target='_blank';top.rel='noopener';
+    if(it.thumb){var im=document.createElement('img');im.src=it.thumb;im.alt='';top.appendChild(im)}
+    var s=document.createElement('span');s.textContent='▶';top.appendChild(s);
+  }else{
+    top=document.createElement('div');var k=kind(it.title);top.className='ft '+k;top.textContent=k==='etc'?(it.title.split('.').pop()||'FILE').toUpperCase():k.toUpperCase();
+  }
+  c.appendChild(top);
+  var b=document.createElement('div');b.className='body';
+  var t=document.createElement('div');t.className='ti';t.textContent=it.title;b.appendChild(t);
+  if(it.type==='file'){var m=document.createElement('div');m.className='meta';m.textContent=size(it.size||0);b.appendChild(m)}
+  var tg=document.createElement('div');tg.className='tags';
+  tagsOf(it.tags).forEach(function(x){var s=document.createElement('span');s.className='tag';s.textContent='#'+x;s.onclick=function(){$('q').value=x;render()};tg.appendChild(s)});
+  b.appendChild(tg);
+  var ta=document.createElement('textarea');ta.placeholder='메모';ta.value=esc(it.memo);
+  ta.onchange=function(){db.collection('items').doc(it.id).update({memo:ta.value}).then(function(){say('메모를 저장했어요.')},function(){say('메모 저장에 실패했어요.')})};
+  b.appendChild(ta);
+  var a=document.createElement('div');a.className='acts';
+  var g;
+  if(it.type==='file'){g=document.createElement('button');g.textContent='⬇ 다운로드';g.onclick=function(){download(it)}}
+  else{g=document.createElement('a');g.className='lnk';g.textContent='유튜브 열기';g.href='https://www.youtube.com/watch?v='+it.vid;g.target='_blank';g.rel='noopener'}
+  a.appendChild(g);
+  var ed=document.createElement('button');ed.textContent='수정';ed.onclick=function(){editId=it.id;confirmId=null;render()};a.appendChild(ed);
+  var d=document.createElement('button');d.className='del'+(confirmId===it.id?' c':'');d.textContent=confirmId===it.id?'정말 삭제':'삭제';
+  d.onclick=function(){
+    if(confirmId!==it.id){confirmId=it.id;render();return}
+    confirmId=null;
+    db.collection('items').doc(it.id).delete().then(function(){
+      if(it.assetId&&assets)assets.delete(it.assetId).catch(function(){});
+      say('삭제했어요.')},function(){say('삭제에 실패했어요.')});
+  };
+  a.appendChild(d);b.appendChild(a);c.appendChild(b);return c;
+}
+
+function editCard(it,c){
+  var b=document.createElement('div');b.className='body';
+  function inp(v,ph){var i=document.createElement('input');i.type='text';i.value=esc(v);i.placeholder=ph;b.appendChild(i);return i}
+  var t=inp(it.title,'제목'),u=it.type==='video'?inp('https://www.youtube.com/watch?v='+it.vid,'유튜브 주소'):null,g=inp(it.tags,'태그 (쉼표로 구분)');
+  var m=document.createElement('textarea');m.value=esc(it.memo);m.placeholder='메모';b.appendChild(m);
+  var tf=null;
+  if(it.type==='video'){var lb=document.createElement('label');lb.className='meta';lb.textContent='썸네일 변경: ';tf=document.createElement('input');tf.type='file';tf.accept='image/*';lb.appendChild(tf);b.appendChild(lb);var hl=document.createElement('a');hl.className='meta';hl.target='_blank';hl.rel='noopener';hl.href='https://img.youtube.com/vi/'+it.vid+'/hqdefault.jpg';hl.textContent='원본 썸네일 열어보기 (복사 후 Ctrl+V로 붙여넣기)';b.appendChild(hl)}
+  var a=document.createElement('div');a.className='acts';
+  var s=document.createElement('button');s.className='p';s.textContent='저장';
+  s.onclick=function(){
+    var o={title:t.value.trim()||it.title,tags:g.value,memo:m.value};
+    if(u){var id=vidId(u.value);if(!id){say('유튜브 주소를 확인해 주세요.');return}o.vid=id}
+    var th=pasted||(tf&&tf.files[0]);
+    function done(){db.collection('items').doc(it.id).update(o).then(function(){pasted=null;editId=null;say('수정했어요.');render()},function(){say('수정에 실패했어요.')})}
+    if(th&&assets){assets.upload(th).then(function(r){if(it.assetId)assets.delete(it.assetId).catch(function(){});o.thumb=r.url;o.assetId=r.id;done()},function(){say('썸네일 업로드에 실패했어요.')})}else done();
+  };
+  var x=document.createElement('button');x.textContent='취소';x.onclick=function(){editId=null;render()};
+  a.appendChild(s);a.appendChild(x);b.appendChild(a);c.appendChild(b);return c;
+}
+
+function download(it){
+  say('파일을 준비하는 중…');
+  fetch(it.url).then(function(r){return r.blob()}).then(function(bl){
+    if(!dl){say('이 화면에서는 다운로드 기능을 쓸 수 없어요.');return}
+    return dl.save({filename:it.title,data:bl}).then(function(){say('')});
+  }).catch(function(){say('다운로드하지 못했어요. 다시 시도해 주세요.')});
+}
+
+$('fgo').onclick=function(){
+  var fs=$('fin').files;if(!fs.length){say('파일을 선택해 주세요.');return}
+  if(!assets||!db){say('업로드 기능을 쓸 수 없어요. 로그인 상태를 확인해 주세요.');return}
+  var tg=$('ftags').value,mm=$('fmemo').value,n=0;
+  say('올리는 중…');
+  Array.prototype.reduce.call(fs,function(p,f){return p.then(function(){
+    return assets.upload(f).then(function(r){
+      return db.collection('items').add({type:'file',title:f.name,url:r.url,assetId:r.id,size:r.sizeBytes,tags:tg,memo:mm,created:Date.now()}).then(function(){n++})
+    })})},Promise.resolve()).then(function(){
+      say(n+'개 파일을 올렸어요.');$('fin').value='';$('ftags').value='';$('fmemo').value='';panel();
+    },function(){say('업로드 중 문제가 생겼어요. (파일당 32MB 이하만 가능해요)')});
+};
+
+$('vgo').onclick=function(){
+  var id=vidId($('vurl').value);
+  if(!id){say('유튜브 주소를 확인해 주세요.');return}
+  if(!db){say('저장 기능을 쓸 수 없어요. 로그인 상태를 확인해 주세요.');return}
+  var title=$('vtitle').value.trim()||'제목 없는 영상',f=pasted||$('vth').files[0];
+  function save(th,aid){
+    var o={type:'video',vid:id,title:title,tags:$('vtags').value,memo:$('vmemo').value,created:Date.now()};
+    if(th){o.thumb=th;o.assetId=aid}
+    db.collection('items').add(o).then(function(){
+      say('영상을 저장했어요.');pasted=null;$('thl').style.display='none';['vurl','vtitle','vtags','vmemo','vth'].forEach(function(i){$(i).value=''});panel();
+    },function(){say('저장에 실패했어요.')});
+  }
+  if(f&&assets){assets.upload(f).then(function(r){save(r.url,r.id)},function(){say('썸네일 업로드에 실패했어요.')})}
+  else save();
+};
+
+document.addEventListener('paste',function(e){
+  var its=(e.clipboardData&&e.clipboardData.items)||[];
+  for(var i=0;i<its.length;i++){if(its[i].type.indexOf('image')===0){pasted=its[i].getAsFile();say('썸네일 이미지를 붙여넣었어요. 저장을 누르면 반영돼요.');e.preventDefault();return}}
+});
+$('vurl').oninput=function(){var id=vidId($('vurl').value),a=$('thl');a.style.display=id?'block':'none';if(id)a.href='https://img.youtube.com/vi/'+id+'/hqdefault.jpg'};
+render();
+setTimeout(function(){if(!db)say('연결이 늦어지고 있어요. 로그인 상태를 확인해 주세요.')},10000);
+
+Promise.all([claude.use('db'),claude.use('assets'),claude.use('downloads')]).then(function(r){
+  db=r[0];assets=r[1];dl=r[2];
+  if(!db){say('로그인이 필요해요.');render();return}
+  say('');
+  db.collection('items').orderBy('created','desc').onSnapshot(function(s){
+    items=s.docs.map(function(d){var o=d.data();return Object.assign({},o,{id:d.id})});render();
+  },function(){say('자료를 불러오지 못했어요.')});
+  render();
+}).catch(function(){say('연결에 실패했어요.')});
+})();
+</script>
+</body>
+</html>
